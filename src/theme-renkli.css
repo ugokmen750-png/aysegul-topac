@@ -1,0 +1,74 @@
+/* Renkli tema: aynı düzen, açık zemin ve canlı palet. style.css'in sonuna eklenir. */
+:root {
+  --bg: #fff7ea; --s1: #ffffff; --s2: #ffe4b0; --line: #ead7b6;
+  --fg: #2b1a52; --mut: #5a4a80; --dim: #8a7aa6;
+  --rose: #ff5c9a; --lilac: #b18cff; --mint: #3ddc97; --sky: #4cc9f0; --cream: #ffd23f; --ink: #2b1a52;
+}
+body { background-image: radial-gradient(#f3dcb4 1.6px, transparent 1.6px); background-size: 24px 24px; }
+.hd, .sub { background-color: var(--bg); }
+.more, .label, .hero__kicker, .ok__k, .facts dd a, .award__b .label { color: #d81b6a; }
+.prose p { color: #3d2c66; }
+.prose a:hover { color: #d81b6a; }
+
+/* çıkartma gibi kartlar */
+.tile, .alb, .spot__in, .ev__in, .award, .one, .flt, .kunye div, .ok a, .pn a, .cat--link, .bp__cv { border: 2.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+.kunye div, .ok a, .pn a { box-shadow: 3px 3px 0 var(--ink); }
+.hero__ph, .about__ph img, .gal img, .pressfig img, .bio__side img, .bk__cv, .one__cv { border: 2.5px solid var(--ink); }
+.bk:hover .bk__cv { box-shadow: 8px 8px 0 var(--rose); }
+.ok a:hover, .pn a:hover { background: var(--cream); }
+
+.btn { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+.btn--line, .btn--line-ink { background: #fff; border-color: var(--ink); }
+.btn--ink, .chip[aria-pressed="true"], .arr:hover, .sub a:hover, .skip, .alb__ln a:hover { color: #fff; }
+.chip[aria-pressed="true"] span { color: #d9cffa; }
+.buy .btn--ink { background: #fff; color: var(--ink); border-color: var(--ink); }
+.buy li:first-child .btn--ink { background: var(--rose); color: var(--ink); border-color: var(--ink); }
+.chip, .arr, .sub a, .soon li { border: 2px solid var(--ink); background: #fff; }
+.flt input, .flt select { background: #fff; border: 2px solid var(--ink); }
+.hd__ig a { background: var(--cream); border-color: var(--ink); }
+.hd__ig a:hover { background: var(--rose); color: var(--ink); border-color: var(--ink); }
+
+/* açılış */
+.hero h1 span + span { color: #ff3d8b; }
+.stats { border-top: 2.5px solid var(--ink); }
+.stats li + li { border-left: 2.5px solid var(--ink); }
+.stats__n { font-weight: 400; }
+.stats li:nth-child(1) .stats__n { color: #e6236f; }
+.stats li:nth-child(2) .stats__n { color: #7a4cff; }
+.stats li:nth-child(3) .stats__n { color: #0f9d63; }
+.stats li:nth-child(4) .stats__n { color: #0e8fc2; }
+.stats a:hover .stats__n { color: var(--ink); }
+
+.pills li { background: #fff; border: 2px solid var(--ink); font-weight: 600; }
+.pills li:nth-child(5n + 1) { background: var(--cream); }
+.pills li:nth-child(5n + 2) { background: #b9f3d8; }
+.pills li:nth-child(5n + 3) { background: #c5ecfb; }
+.pills li:nth-child(5n + 4) { background: #e2d4ff; }
+.pills li:nth-child(5n + 5) { background: #ffd0e2; }
+
+.tile--derleme { background: var(--lilac); color: var(--ink); }
+.tile--derleme .tile__d { color: rgba(43, 26, 82, .75); }
+.spot .label { color: #b3124f; }
+.spot h2 span { color: #5a4a80; }
+.tl__y { color: #7a4cff; }
+.tl li { border-top: 2px solid var(--ink); }
+.press, .press a { border-color: var(--ink); }
+.press a::after, .press a:hover .press__t { color: #d81b6a; }
+.src, .src li, .facts div { border-color: #d9c3a0; }
+.src a:hover { color: #d81b6a; }
+.close__q { color: var(--fg); }
+
+/* alt bilgi */
+.ft { background: var(--ink); border-top: 0; color: #fff; }
+.ft__a .ft__name { color: #fff; }
+.ft__a p, .ft li a { color: #cfc4ee; }
+.ft li a:hover, .ft__end a:hover { color: #fff; }
+.ft__b > p, .ft__end { color: #a99bd0; }
+.ft__soc a { color: var(--cream); }
+
+@media (max-width: 900px) {
+  .stats li:nth-child(3) { border-left: 0; }
+  .stats li:nth-child(n + 3) { border-top: 2.5px solid var(--ink); }
+  .hd__nav { border-bottom: 2.5px solid var(--ink); }
+}
