@@ -366,6 +366,14 @@ h3 { font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.1; }
 #kaynaklar p { color: var(--mut); margin-top: 1rem; }
 
 /* alt bilgi */
+/* önizleme sürümü: üst şerit, kilitli kitap kartı, "tam sürümde" notu */
+.oniz { margin: 0; padding: .55rem var(--pad); background: var(--cream); color: var(--ink); text-align: center; font: 400 .92rem/1.35 var(--ui); }
+.oniz strong { font-weight: 700; margin-right: .35rem; }
+.bk--kilit .bk__cv { position: relative; }
+.bk--kilit .bk__cv img, .bk--kilit .cvx { opacity: .4; }
+.bk__kilit { position: absolute; left: .5rem; bottom: .5rem; background: var(--ink); color: #fff; font: 600 .78rem/1 var(--ui); padding: .42rem .6rem; border-radius: 8px; }
+.kilit-not { display: flex; align-items: center; gap: .65rem; background: var(--s1); border: 1.5px dashed var(--line); border-radius: var(--r); padding: 1rem 1.2rem; color: var(--mut); margin: 1.6rem 0 0; font-size: .98rem; }
+.kilit-not svg { flex: none; }
 /* iletişim: kitaplar hakkında bilgi için WhatsApp */
 .ilt { padding: clamp(5rem, 10vw, 8.5rem) 0 0; scroll-margin-top: 1rem; }
 .ilt__in { background: var(--cream); color: var(--ink); border-radius: var(--r-lg); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.6rem 3rem; align-items: center; padding: clamp(1.8rem, 4vw, 3.2rem); }
@@ -480,5 +488,5 @@ h3 { font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.1; }
 }
 @media print {
   body { background: #fff; color: #000; }
-  .hd, .ft, .sub, .row__nav, .flt, .ilt { display: none; }
+  .hd, .ft, .sub, .row__nav, .flt, .ilt, .oniz { display: none; }
 }

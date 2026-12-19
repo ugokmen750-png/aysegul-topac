@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node src/build.mjs",
+    "build": "node src/build.mjs && node src/build.mjs onizleme",
     "og": "node src/og.mjs",
     "serve": "node serve.mjs"
   },

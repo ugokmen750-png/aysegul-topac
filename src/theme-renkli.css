@@ -71,6 +71,10 @@ body { background-image: radial-gradient(#f3dcb4 1.6px, transparent 1.6px); back
 .ft__b > p, .ft__end { color: #a99bd0; }
 .ft__soc a { color: var(--cream); }
 
+/* önizleme sürümü */
+.oniz { border-bottom: 2.5px solid var(--ink); }
+.kilit-not { border-color: var(--ink); color: var(--fg); }
+
 @media (max-width: 900px) {
   .stats li:nth-child(3) { border-left: 0; }
   .stats li:nth-child(n + 3) { border-top: 2.5px solid var(--ink); }

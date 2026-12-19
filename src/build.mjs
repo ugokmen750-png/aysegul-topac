@@ -9,9 +9,13 @@ const SRC = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SRC, '..');
 // Tek site, iki görünüm: varsayılan renkli (açık) tema css/renkli.css ile gelir;
 // sağ üstteki düğme bu dosyayı kapatıp koyu temaya geçirir (js/tema.js + js/site.js).
-const OUT = path.join(ROOT, 'public');
-const BASE = process.env.SITE_BASE || '/';
-if (process.env.SITE_URL) site.url = process.env.SITE_URL;
+// `node src/build.mjs onizleme`: içeriği kısıtlı önizleme sürümünü public/onizleme/ altına üretir.
+// Tam siteden SONRA çalıştırılır (tam üretim public/ klasörünü baştan kurar). Ayrı bir adresten paylaşılır,
+// tam siteye bağlantı vermez; kilitli içeriğe giden bağlantılar tam-surumde/ sayfasına yönlenir.
+const ONIZ = process.argv[2] === 'onizleme';
+const OUT = path.join(ROOT, 'public', ONIZ ? 'onizleme' : '');
+const BASE = (process.env.SITE_BASE || '/') + (ONIZ ? 'onizleme/' : '');
+if (process.env.SITE_URL) site.url = process.env.SITE_URL + (ONIZ ? '/onizleme' : '');
 // Önizleme kartı değişince paylaşım uygulamalarının (WhatsApp vb.) önbelleği de yenilensin.
 const OG_VER = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'static/img/og.jpg'))).digest('hex').slice(0, 8);
 // Stil ve betik adreslerine içerik özeti eklenir; dosya değişince tarayıcı önbelleği eskiyi kullanmaz.
@@ -54,11 +58,16 @@ for (const b of books) {
   b.href = `kitaplar/${b.slug}/`;
 }
 const byCat = (id) => books.filter((b) => b.cat === id);
+// Önizlemede sayfası açık kalan kitaplar (her türden örnek); diğerleri listede görünür ama kilitlidir.
+const ACIK = ['sayfa-38-bir-dus-vurgunu', 'loranin-bahcesi', 'liya-ve-kar-perisi', 'ayperi-boyama-kitabi', 'aurora-ve-apollo'];
+for (const s of ACIK) if (!books.some((b) => b.slug === s)) throw new Error(`Önizleme: kitap bulunamadı: ${s}`);
+if (ONIZ) for (const b of books) b.locked = !ACIK.includes(b.slug);
+const ORTAK_ACIK = 12; // önizlemede gösterilen ortak kitap sayısı
 
 // ───────── ortak kitaplar (1000Kitap yazar sayfasındaki liste − kendi kitapları)
 const OWN = new Set(['Lora\'nın Bahçesi', 'Lora\'nın Bahçesi 2', 'Sayfa 38 - Bir Düş Vurgunu', 'Kristal Acılar Arcturus', 'Lemurya Ve Atlantis']);
 const PUBFIX = [[/^Kiba/, 'Kiba Yayıncılık'], [/^Oleksa/, 'Oleksa Yayınevi'], [/^Hemera/, 'Hemera Yayınları'], [/^Sirya Çocuk/, 'Sirya Çocuk Yayınları']];
-const ortak = detAll
+const ortakTum = detAll
   .filter((o) => !OWN.has(o.t))
   .map((o) => {
     let p = o.yayinevi; for (const [re, v] of PUBFIX) if (re.test(p)) p = v;
@@ -74,6 +83,7 @@ const ortak = detAll
     };
   })
   .sort((a, b) => b.key - a.key || a.t.localeCompare(b.t, 'tr'));
+const ortak = ONIZ ? ortakTum.slice(0, ORTAK_ACIK) : ortakTum;
 const ortakYears = [...new Set(ortak.map((o) => o.year).filter(Boolean))].sort().reverse();
 const ortakPubs = Object.entries(ortak.reduce((m, o) => ((m[o.pub] = (m[o.pub] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
 
@@ -108,6 +118,7 @@ const WA_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentCo
 // WhatsApp bağlantısı: hazır mesajla sohbeti açar.
 const waUrl = (msg) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(msg)}`;
 const waBtn = (msg, label) => `<a class="btn btn--wa" href="${esc(waUrl(msg))}" target="_blank" rel="noopener">${WA_ICON}${label}</a>`;
+const kilitNot = (t) => `<p class="kilit-not"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>${t}</span></p>`;
 const ext = (url, label, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
 
 function coverImg(b, root, { eager = false, sizes = '' } = {}) {
@@ -119,8 +130,8 @@ function coverImg(b, root, { eager = false, sizes = '' } = {}) {
 const shape = (b) => (b.cat === 'masal' || b.cat === 'boyama' ? 'kare' : 'dik');
 function bookCard(b, root) {
   const meta = [b.publisher, b.date].filter(Boolean).join(' · ');
-  return `<li><a class="bk bk--${shape(b)}" href="${root}${b.href}">
-    <span class="bk__cv vt-${b.slug}">${coverImg(b, root)}</span>
+  return `<li><a class="bk bk--${shape(b)}${b.locked ? ' bk--kilit' : ''}" href="${root}${b.href}">
+    <span class="bk__cv vt-${b.slug}">${coverImg(b, root)}${b.locked ? '<span class="bk__kilit">Tam sürümde</span>' : ''}</span>
     <span class="bk__t">${esc(b.title)}${b.subtitle ? ` <span class="bk__st">${esc(b.subtitle)}</span>` : ''}</span>
     <span class="bk__m">${esc(meta)}</span></a></li>`;
 }
@@ -139,7 +150,7 @@ function layout({ title, desc, p = '', depth = 0, body, cls = '', jsonld, ogImag
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${canonical}
+${ONIZ ? '<meta name="robots" content="noindex">' : canonical}
 <meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${og}
 <meta name="theme-color" content="#fff7ea">
@@ -152,6 +163,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script
 </head>
 <body class="${cls}">
 <a class="skip" href="#icerik">İçeriğe geç</a>
+${ONIZ ? '<p class="oniz"><strong>Önizleme sürümü</strong> <span>İçeriğin bir bölümü gösteriliyor.</span></p>' : ''}
 <header class="hd">
   <div class="wrap hd__in">
     <a class="hd__name" href="${root || './'}">Ayşegül Topaç</a>
@@ -221,7 +233,7 @@ function home() {
   <div class="wrap">
     <ul class="stats">
       <li><a href="kitaplar/"><span class="stats__n">${books.length}</span><span class="stats__l">yazdığı ve derlediği kitap</span></a></li>
-      <li><a href="ortak-kitaplar/"><span class="stats__n">${ortak.length}</span><span class="stats__l">yer aldığı ortak kitap</span></a></li>
+      <li><a href="ortak-kitaplar/"><span class="stats__n">${ortakTum.length}</span><span class="stats__l">yer aldığı ortak kitap</span></a></li>
       <li><a href="siir-albumleri/"><span class="stats__n">${albums.length}</span><span class="stats__l">şiir albümü</span></a></li>
       <li><a href="hakkinda/"><span class="stats__n">5.000+</span><span class="stats__l">şiir (1000Kitap yazar sayfasına göre)</span></a></li>
     </ul>
@@ -259,7 +271,7 @@ function home() {
     <ul class="tiles">
       <li class="tile tile--boyama"><a href="kitaplar/#boyama"><span class="tile__cv">${mini('boyama')}</span><span class="tile__n">${byCat('boyama').length}</span><span class="tile__t">Boyama kitapları</span><span class="tile__d">Masal kahramanlarının boyama kitapları</span></a></li>
       <li class="tile tile--derleme"><a href="kitaplar/#derleme"><span class="tile__cv">${mini('derleme')}</span><span class="tile__n">${byCat('derleme').length}</span><span class="tile__t">Derlediği kitaplar</span><span class="tile__d">Onlarca yazarı bir araya getirdiği antolojiler</span></a></li>
-      <li class="tile tile--ortak"><a href="ortak-kitaplar/"><span class="tile__wall" aria-hidden="true">${ortak.slice(0, 45).map((o) => `<img src="img/ortak/${o.id}.webp" width="240" height="360" alt="" loading="lazy" decoding="async">`).join('')}</span><span class="tile__n">${ortak.length}</span><span class="tile__t">Yer aldığı ortak kitaplar</span><span class="tile__d">Şiir, öykü ve denemeleriyle katıldığı antolojiler; türe, yıla ve yayınevine göre süzülebilir.</span></a></li>
+      <li class="tile tile--ortak"><a href="ortak-kitaplar/"><span class="tile__wall" aria-hidden="true">${ortakTum.slice(0, 45).map((o) => `<img src="img/ortak/${o.id}.webp" width="240" height="360" alt="" loading="lazy" decoding="async">`).join('')}</span><span class="tile__n">${ortakTum.length}</span><span class="tile__t">Yer aldığı ortak kitaplar</span><span class="tile__d">Şiir, öykü ve denemeleriyle katıldığı antolojiler; türe, yıla ve yayınevine göre süzülebilir.</span></a></li>
     </ul>
   </div>
 </section>
@@ -299,7 +311,7 @@ function home() {
 <section class="sec">
   <div class="wrap">
     <div class="sh"><h2>Basında</h2><a class="more" href="basin-oduller/">Tüm haberler ve kaynaklar</a></div>
-    ${pressList(press.slice(0, 3))}
+    ${pressList(press.slice(0, ONIZ ? 2 : 3))}
   </div>
 </section>
 
@@ -339,12 +351,12 @@ function awardCard(a, root, full = false) {
 }
 
 function albumTiles() {
-  return `<ul class="albums">${albums.map((a) => `<li class="alb alb--${a.no}">
+  return `<ul class="albums">${albums.map((a, i) => `<li class="alb alb--${a.no}">
     <p class="alb__no" aria-hidden="true">${a.no}</p>
     <h3>${a.title}</h3>
     <p class="alb__note">${a.note}</p>
-    <p class="alb__tr"><span>Şiirler</span> ${a.tracks.join(' · ')}</p>
-    <p class="alb__ln">${Object.entries(a.links).map(([l, u]) => ext(u, l)).join('')}</p>
+    ${ONIZ && i > 0 ? kilitNot('Şiir listesi ve dinleme bağlantıları tam sürümde.') : `<p class="alb__tr"><span>Şiirler</span> ${a.tracks.join(' · ')}</p>
+    <p class="alb__ln">${Object.entries(a.links).map(([l, u]) => ext(u, l)).join('')}</p>`}
   </li>`).join('')}</ul>`;
 }
 function pressList(items) {
@@ -361,7 +373,7 @@ function about() {
       ${quoteBlock(quotes.kimya)}
       <h2>Şiir</h2>
       <p>İlk kitabı <a href="../kitaplar/sayfa-38-bir-dus-vurgunu/">Sayfa 38 – Bir Düş Vurgunu</a> 2024’te Lora Yayıncılık’tan çıktı. Kitabın adı, ömrü bir kitaba ve yaşı o kitabın sayfasına benzetmesinden geliyor. Aynı fikir şiir albümlerine de adını verdi: <a href="../siir-albumleri/">Sayfa 38, Sayfa 39 ve Sayfa 40</a>. Şiirleri bu albümlerde Aydın Baş’ın müziğiyle seslendirildi.</p>
-      <p>1000Kitap’taki yazar sayfasına göre beş binden fazla şiiri var; şiirleri ve söyleşileri çeşitli dergilerde, gazetelerde ve ${ortak.length} ortak kitapta yayımlandı. Edebî dünyasını besleyen isimler arasında Nesîmî, Hallâc-ı Mansûr, Sa‘dî-i Şîrâzî, İbnü’l-Arabî, Mevlânâ ve Şems-i Tebrîzî’yi sayıyor.</p>
+      <p>1000Kitap’taki yazar sayfasına göre beş binden fazla şiiri var; şiirleri ve söyleşileri çeşitli dergilerde, gazetelerde ve ${ortakTum.length} ortak kitapta yayımlandı. Edebî dünyasını besleyen isimler arasında Nesîmî, Hallâc-ı Mansûr, Sa‘dî-i Şîrâzî, İbnü’l-Arabî, Mevlânâ ve Şems-i Tebrîzî’yi sayıyor.</p>
       <h2>Çocuk kitapları</h2>
       <p>2025’te <a href="../kitaplar/loranin-bahcesi/">Lora’nın Bahçesi</a> ile başlayan masal kitapları Koç Yayınları’ndan çıkıyor. Bugüne kadar ${byCat('masal').length} masal kitabı ve ${byCat('boyama').length} boyama kitabı yayımlandı. Çocuk kitaplarının çoğunu kendisi resimliyor; bir kahramanın bakışını ya da odasına düşen ışığı, masalı yazarken gördüğü gibi yansıtmak istediğini söylüyor.</p>
       <p>Masallarında “şifreleme” dediği bir anlatım kullanıyor: bir kuş, bir ışık ya da bir tohum, hikâyedeki yerini korurken yetişkin okura başka bir anlam da taşıyabiliyor.</p>
@@ -398,6 +410,14 @@ function about() {
     <figure><img src="../img/foto/odul.webp" width="1400" height="891" alt="Ayşegül Topaç ödül töreninde" loading="lazy" decoding="async"><figcaption>Ödül töreninde</figcaption></figure>
   </div>
 </section>`;
+  if (ONIZ) {
+    // Önizlemede biyografinin girişi kalır; devamı ve yıl yıl dökümü çıkarılır.
+    const kisa = body
+      .replace(/<h2>Şiir<\/h2>[\s\S]*?(?=\s*<\/div>\s*<aside class="bio__side">)/, kilitNot('Biyografinin devamı tam sürümde: şiir, çocuk kitapları, eğitimler ve ödül.'))
+      .replace(/<section class="sec">\s*<div class="wrap">\s*<h2>Yıl yıl<\/h2>[\s\S]*?<\/section>\n/, '');
+    if (kisa.includes('<h2>Şiir</h2>') || kisa.includes('Yıl yıl')) throw new Error('Önizleme: Hakkında sayfası kısaltılamadı');
+    return layout({ title: 'Hakkında | Ayşegül Topaç', desc: 'Ayşegül Topaç’ın kısa biyografisi.', p: 'hakkinda/', depth: 1, body: kisa });
+  }
   return layout({ title: 'Hakkında | Ayşegül Topaç', desc: 'Ayşegül Topaç’ın biyografisi: 1983 Seydişehir doğumlu şair ve çocuk kitapları yazarı; öğrenimi, kitapları, şiir albümleri, çalışmaları ve aldığı ödül.', p: 'hakkinda/', depth: 1, body });
 }
 
@@ -426,7 +446,7 @@ function booksPage() {
 <nav class="sub" aria-label="Kitap kategorileri"><div class="wrap"><ul>
   ${cats.map((c) => `<li><a href="#${c.id}">${c.title} <span>${byCat(c.id).length}</span></a></li>`).join('')}
   <li><a href="#hazirlanan">Hazırlananlar <span>${upcoming.length}</span></a></li>
-  <li><a href="../ortak-kitaplar/">Ortak kitaplar <span>${ortak.length}</span></a></li>
+  <li><a href="../ortak-kitaplar/">Ortak kitaplar <span>${ortakTum.length}</span></a></li>
 </ul></div></nav>
 <div class="sec"><div class="wrap">
   ${sections}
@@ -435,7 +455,7 @@ function booksPage() {
     <ul class="soon">${upcoming.map((t) => `<li>${t}</li>`).join('')}</ul>
   </section>
   <section class="cat cat--link">
-    <div><h2>Yer aldığı ortak kitaplar <span class="count">${ortak.length}</span></h2><p>Şiir, öykü ve denemeleriyle katıldığı antolojiler. Türe, yıla ve yayınevine göre süzülebilir.</p></div>
+    <div><h2>Yer aldığı ortak kitaplar <span class="count">${ortakTum.length}</span></h2><p>Şiir, öykü ve denemeleriyle katıldığı antolojiler. Türe, yıla ve yayınevine göre süzülebilir.</p></div>
     <a class="btn btn--ink" href="../ortak-kitaplar/">Ortak kitapları gör</a>
   </section>
 </div></div>`;
@@ -445,7 +465,7 @@ function booksPage() {
 function bookPage(b) {
   const root = '../../';
   const cat = cats.find((c) => c.id === b.cat);
-  const sibs = byCat(b.cat); const i = sibs.indexOf(b);
+  const sibs = byCat(b.cat).filter((x) => !x.locked); const i = sibs.indexOf(b);
   const prev = sibs[i - 1], next = sibs[i + 1];
   const rows = [
     [b.role, b.coRole ? `Ayşegül Topaç (${b.coRole})` : 'Ayşegül Topaç'],
@@ -493,7 +513,7 @@ function bookPage(b) {
 function ortakPage() {
   const chips = [['hepsi', 'Tümü'], ['siir', 'Şiir'], ['oyku', 'Öykü'], ['deneme', 'Deneme'], ['cocuk', 'Çocuk']];
   const cnt = (k) => (k === 'hepsi' ? ortak.length : ortak.filter((o) => o.types.includes(k)).length);
-  const body = `${pageHead('Ortak kitaplar', `Ayşegül Topaç’ın şiir, öykü ve denemeleriyle yer aldığı ${ortak.length} antoloji. Liste 1000Kitap’taki yazar sayfasından derlendi; bir kitap birden çok türde yazı içerebilir.`)}
+  const body = `${pageHead('Ortak kitaplar', `Ayşegül Topaç’ın şiir, öykü ve denemeleriyle yer aldığı ${ortakTum.length} antoloji. Liste 1000Kitap’taki yazar sayfasından derlendi; bir kitap birden çok türde yazı içerebilir.`)}
 <div class="sec"><div class="wrap">
   <form class="flt" id="flt" role="search" aria-label="Ortak kitapları süz">
     <div class="flt__chips" role="group" aria-label="Tür">${chips.map(([k, l], i) => `<button type="button" class="chip" data-t="${k}" aria-pressed="${i === 0}">${l} <span>${cnt(k)}</span></button>`).join('')}</div>
@@ -508,8 +528,9 @@ function ortakPage() {
     <a href="${esc(o.url)}" target="_blank" rel="noopener"><img src="../img/ortak/${o.id}.webp" width="120" height="180" alt="" loading="lazy" decoding="async">
     <span class="ok__t">${esc(o.t)}</span><span class="ok__m">${esc([o.pub, o.date].filter(Boolean).join(' · '))}${o.pages ? ` · ${o.pages} s.` : ''}</span>${o.typeText ? `<span class="ok__k">${o.typeText}</span>` : ''}</a></li>`).join('')}</ul>
   <p class="ok__none" id="none" hidden>Bu süzgeçlere uyan kitap yok.</p>
+  ${ONIZ ? kilitNot(`${ortakTum.length} ortak kitabın en yeni ${ortak.length} tanesi gösteriliyor; tamamı tam sürümde.`) : ''}
 </div></div>`;
-  return layout({ title: 'Ortak kitaplar | Ayşegül Topaç', desc: `Ayşegül Topaç’ın şiir, öykü ve denemeleriyle yer aldığı ${ortak.length} ortak kitap ve antoloji; türe, yıla ve yayınevine göre.`, p: 'ortak-kitaplar/', depth: 1, body });
+  return layout({ title: 'Ortak kitaplar | Ayşegül Topaç', desc: `Ayşegül Topaç’ın şiir, öykü ve denemeleriyle yer aldığı ${ortakTum.length} ortak kitap ve antoloji; türe, yıla ve yayınevine göre.`, p: 'ortak-kitaplar/', depth: 1, body });
 }
 
 function albumsPage() {
@@ -544,7 +565,7 @@ function pressPage() {
 </div></section>
 <section class="sec"><div class="wrap">
   <div class="sh"><h2>Haberler ve söyleşiler</h2></div>
-  ${pressList(press)}
+  ${ONIZ ? pressList(press.slice(0, 2)) + kilitNot(`${press.length} haber ve söyleşinin 2’si gösteriliyor; tamamı tam sürümde.`) : pressList(press)}
   <figure class="pressfig"><img src="../img/foto/asonans.webp" width="1000" height="750" alt="Ayşegül Topaç, Asonans dergisinin kurucusu Gamze Demirezen ile dergiyi tanıtırken" loading="lazy" decoding="async"><figcaption>Seydişehir, Ocak 2023. Asonans dergisinin tanıtımı. Fotoğraf: Seydişehir Toroslar Gazetesi</figcaption></figure>
 </div></section>
 <section class="sec" id="kaynaklar"><div class="wrap narrow">
@@ -561,6 +582,10 @@ function notFound() {
   return html.replace(/(href|src)="(?!https?:|\/|#|mailto:)([^"]*)"/g, `$1="${BASE}$2"`).replace(/href="\/\.\/"/g, 'href="/"');
 }
 
+function lockPage() {
+  return layout({ title: 'Tam sürümde | Ayşegül Topaç', desc: 'Bu içerik önizleme sürümünde yer almıyor.', p: 'tam-surumde/', depth: 1, body: `${pageHead('Bu bölüm tam sürümde', 'Önizleme sürümünde yalnızca seçili içerikler açık. Aradığınız sayfa sitenin tam sürümünde yer alıyor.')}<div class="sec"><div class="wrap"><p><a class="btn btn--ink" href="../">Ana sayfaya dön</a> <a class="btn btn--line-ink" href="../kitaplar/">Açık kitaplara bak</a></p></div></div>` });
+}
+
 // ───────── yaz
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -575,10 +600,25 @@ fs.copyFileSync(path.join(SRC, 'tema.js'), path.join(OUT, 'js/tema.js'));
 
 const pages = [
   ['index.html', home()], ['hakkinda/index.html', about()], ['kitaplar/index.html', booksPage()],
-  ...books.map((b) => [`${b.href}index.html`, bookPage(b)]),
+  ...books.filter((b) => !b.locked).map((b) => [`${b.href}index.html`, bookPage(b)]),
   ['ortak-kitaplar/index.html', ortakPage()], ['siir-albumleri/index.html', albumsPage()], ['basin-oduller/index.html', pressPage()],
-  ['404.html', notFound()],
+  ...(ONIZ ? [['tam-surumde/index.html', lockPage()]] : [['404.html', notFound()]]),
 ];
+if (ONIZ) {
+  // Önizlemede üretilmeyen sayfalara giden site içi bağlantılar "tam sürümde" sayfasına yönlenir.
+  const varOlan = new Set(pages.map(([f]) => f));
+  for (const pg of pages) {
+    const dir = path.posix.dirname(pg[0]);
+    const kok = dir === '.' ? '' : '../'.repeat(dir.split('/').length);
+    pg[1] = pg[1].replace(/href="(?!https?:|\/|#|mailto:|tel:)([^"#]*)(#[^"]*)?"/g, (m, h) => {
+      const yol = h.split('?')[0];
+      if (/\.[a-z0-9]+$/i.test(yol) && !yol.endsWith('.html')) return m; // stil, görsel, yazı tipi
+      const hedef = path.posix.normalize(path.posix.join(dir, yol || '.'));
+      const f = (hedef === '.' ? '' : hedef.replace(/\/$/, '') + '/') + 'index.html';
+      return varOlan.has(f) ? m : `href="${kok}tam-surumde/"`;
+    });
+  }
+}
 for (const [f, html] of pages) {
   const t = path.join(OUT, f);
   fs.mkdirSync(path.dirname(t), { recursive: true });
@@ -586,7 +626,7 @@ for (const [f, html] of pages) {
 }
 
 // Eski /renkli/ adresleri (ayrı renkli kopya döneminden, paylaşılmış bağlantılar) aynı sayfaya yönlendirir.
-for (const [f] of pages) {
+for (const [f] of ONIZ ? [] : pages) {
   if (f === '404.html') continue;
   const hedef = BASE + f.replace(/index\.html$/, '');
   const t = path.join(OUT, 'renkli', f);
@@ -594,6 +634,7 @@ for (const [f] of pages) {
   fs.writeFileSync(t, `<!doctype html>\n<html lang="tr"><head><meta charset="utf-8"><title>Ayşegül Topaç</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${hedef}">${site.url ? `<link rel="canonical" href="${site.url}/${f.replace(/index\.html$/, '')}">` : ''}</head><body><p><a href="${hedef}">Bu sayfa taşındı, buradan devam edin.</a></p></body></html>\n`);
 }
 
+if (!ONIZ) {
 fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n${site.url ? `Sitemap: ${site.url}/sitemap.xml\n` : ''}`);
 if (site.url) {
   const urls = pages.filter(([f]) => f !== '404.html').map(([f]) => `<url><loc>${site.url}/${f.replace(/index\.html$/, '')}</loc></url>`).join('');
@@ -613,4 +654,5 @@ Options -Indexes
   </FilesMatch>
 </IfModule>
 `);
-console.log(`${pages.length} sayfa · ${books.length} kitap · ${ortak.length} ortak kitap → public/`);
+}
+console.log(ONIZ ? `önizleme: ${pages.length} sayfa · ${books.filter((b) => !b.locked).length}/${books.length} kitap açık · ${ortak.length}/${ortakTum.length} ortak kitap → public/onizleme/` : `${pages.length} sayfa · ${books.length} kitap · ${ortak.length} ortak kitap → public/`);
