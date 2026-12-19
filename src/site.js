@@ -1,4 +1,26 @@
 (() => {
+  // Açık / koyu mod: varsayılan açık (renkli). Seçim tarayıcıda saklanır; ilk boyamadan önce js/tema.js uygular.
+  const tema = document.querySelector('.hd__tema');
+  if (tema) {
+    const kok = document.documentElement;
+    const renkli = document.getElementById('tema-renkli');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const uygula = (koyu) => {
+      kok.dataset.tema = koyu ? 'koyu' : 'acik';
+      if (renkli) renkli.media = koyu ? 'not all' : 'all';
+      if (meta) meta.content = koyu ? '#110e1d' : '#fff7ea';
+      tema.setAttribute('aria-label', koyu ? 'Açık moda geç' : 'Koyu moda geç');
+      tema.title = koyu ? 'Açık mod' : 'Koyu mod';
+    };
+    uygula(kok.dataset.tema === 'koyu');
+    tema.hidden = false;
+    tema.addEventListener('click', () => {
+      const koyu = kok.dataset.tema !== 'koyu';
+      uygula(koyu);
+      try { localStorage.setItem('tema', koyu ? 'koyu' : 'acik'); } catch { /* gizli sekme: seçim yalnız bu sayfada geçerli */ }
+    });
+  }
+
   // Mobil menü
   const hd = document.querySelector('.hd');
   const btn = document.querySelector('.hd__btn');

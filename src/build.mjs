@@ -6,11 +6,11 @@ import { site, event, cats, books, upcoming, albums, awards, press, quotes, time
 
 const SRC = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SRC, '..');
-// `node src/build.mjs renkli` ikinci temayı public/renkli/ altına üretir.
-const THEME = process.argv[2] || '';
-const OUT = path.join(ROOT, 'public', THEME);
-const BASE = (process.env.SITE_BASE || '/') + (THEME ? THEME + '/' : '');
-if (process.env.SITE_URL) site.url = process.env.SITE_URL + (THEME ? '/' + THEME : '');
+// Tek site, iki görünüm: varsayılan renkli (açık) tema css/renkli.css ile gelir;
+// sağ üstteki düğme bu dosyayı kapatıp koyu temaya geçirir (js/tema.js + js/site.js).
+const OUT = path.join(ROOT, 'public');
+const BASE = process.env.SITE_BASE || '/';
+if (process.env.SITE_URL) site.url = process.env.SITE_URL;
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SRC, 'veri', f), 'utf8'));
 
 // ───────── yardımcılar
@@ -132,10 +132,12 @@ function layout({ title, desc, p = '', depth = 0, body, cls = '', jsonld, ogImag
 ${canonical}
 <meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${og}
-<meta name="theme-color" content="#110e1d">
+<meta name="theme-color" content="#fff7ea">
 <link rel="icon" href="${root}img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="${root}fonts/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}css/site.css">
+<link rel="stylesheet" href="${root}css/renkli.css" id="tema-renkli">
+<script src="${root}js/tema.js"></script>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
 </head>
 <body class="${cls}">
@@ -145,6 +147,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script
     <a class="hd__name" href="${root || './'}">Ayşegül Topaç</a>
     <button class="hd__btn" type="button" aria-expanded="false" aria-controls="menu">Menü</button>
     <nav class="hd__nav" id="menu" aria-label="Ana menü"><ul>${nav}<li class="hd__ig">${ext(site.instagram, 'Instagram')}</li></ul></nav>
+    <button class="hd__tema" type="button" hidden aria-label="Koyu moda geç" title="Koyu mod"><svg class="i-ay" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="i-gunes" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
   </div>
 </header>
 <main id="icerik">
@@ -163,7 +166,7 @@ ${body}
       <ul><li>${ext(site.kitapyurdu, 'Kitapyurdu yazar sayfası')}</li><li>${ext(site.binkitap, '1000Kitap yazar sayfası')}</li><li>${ext('https://www.instagram.com/kocyayinlari/', 'Koç Yayınları')}</li><li>${ext('https://www.instagram.com/pinhan.kitap/', 'Pinhan Kitap')}</li></ul>
     </div>
   </div>
-  <div class="wrap ft__end"><p>© 2026 Ayşegül Topaç. Kitap kapakları yayınevlerine aittir.</p><p><a href="${root}${THEME ? '../' : 'renkli/'}">${THEME ? 'Koyu tasarım' : 'Renkli tasarım'}</a> · <a href="${root}basin-oduller/#kaynaklar">Bu sitedeki bilgilerin kaynakları</a></p></div>
+  <div class="wrap ft__end"><p>© 2026 Ayşegül Topaç. Kitap kapakları yayınevlerine aittir.</p><p><a href="${root}basin-oduller/#kaynaklar">Bu sitedeki bilgilerin kaynakları</a></p></div>
 </footer>
 <script src="${root}js/site.js" defer></script>
 </body>
@@ -541,8 +544,9 @@ fs.mkdirSync(path.join(OUT, 'css'), { recursive: true });
 fs.mkdirSync(path.join(OUT, 'js'), { recursive: true });
 const vtCss = books.map((b) => `.vt-${b.slug}{view-transition-name:k-${b.slug}}`).join('');
 fs.writeFileSync(path.join(OUT, 'css/site.css'), fontCss() + '\n' + fs.readFileSync(path.join(SRC, 'style.css'), 'utf8') + '\n' + vtCss + '\n');
-if (THEME) fs.appendFileSync(path.join(OUT, 'css/site.css'), fs.readFileSync(path.join(SRC, `theme-${THEME}.css`), 'utf8'));
+fs.copyFileSync(path.join(SRC, 'theme-renkli.css'), path.join(OUT, 'css/renkli.css'));
 fs.copyFileSync(path.join(SRC, 'site.js'), path.join(OUT, 'js/site.js'));
+fs.copyFileSync(path.join(SRC, 'tema.js'), path.join(OUT, 'js/tema.js'));
 
 const pages = [
   ['index.html', home()], ['hakkinda/index.html', about()], ['kitaplar/index.html', booksPage()],
@@ -554,6 +558,15 @@ for (const [f, html] of pages) {
   const t = path.join(OUT, f);
   fs.mkdirSync(path.dirname(t), { recursive: true });
   fs.writeFileSync(t, html);
+}
+
+// Eski /renkli/ adresleri (ayrı renkli kopya döneminden, paylaşılmış bağlantılar) aynı sayfaya yönlendirir.
+for (const [f] of pages) {
+  if (f === '404.html') continue;
+  const hedef = BASE + f.replace(/index\.html$/, '');
+  const t = path.join(OUT, 'renkli', f);
+  fs.mkdirSync(path.dirname(t), { recursive: true });
+  fs.writeFileSync(t, `<!doctype html>\n<html lang="tr"><head><meta charset="utf-8"><title>Ayşegül Topaç</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${hedef}">${site.url ? `<link rel="canonical" href="${site.url}/${f.replace(/index\.html$/, '')}">` : ''}</head><body><p><a href="${hedef}">Bu sayfa taşındı, buradan devam edin.</a></p></body></html>\n`);
 }
 
 fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n${site.url ? `Sitemap: ${site.url}/sitemap.xml\n` : ''}`);

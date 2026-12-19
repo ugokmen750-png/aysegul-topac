@@ -1,5 +1,6 @@
 /* Ayşegül Topaç — v2 "gece": kesintisiz koyu zemin, renk yalnız nesnelerde. */
 :root {
+  color-scheme: dark;
   --bg: #110e1d; --s1: #1a162b; --s2: #251f3c; --line: #332d4e;
   --fg: #f4f1f8; --mut: #aea8c8; --dim: #827ba1;
   --rose: #ff7a93; --lilac: #b7a1ff; --mint: #6fe3bd; --sky: #7cc7ff; --cream: #f5eee2; --ink: #15111f;
@@ -46,14 +47,19 @@ h3 { font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.1; }
 /* üst bant */
 .hd { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .25s; }
 .hd.is-stuck { border-color: var(--line); }
-.hd__in { display: flex; align-items: center; justify-content: space-between; height: 4.25rem; }
-.hd__name { font: 600 1.35rem/1 var(--disp); letter-spacing: -.035em; }
+.hd__in { display: flex; align-items: center; gap: .6rem; height: 4.25rem; }
+.hd__name { font: 600 1.35rem/1 var(--disp); letter-spacing: -.035em; margin-right: auto; }
 .hd__nav ul { display: flex; align-items: center; gap: .15rem; }
 .hd__nav a { display: block; padding: .5rem .85rem; border-radius: 10px; color: var(--mut); font-weight: 500; font-size: .98rem; transition: color .2s, background .2s; }
 .hd__nav a:hover { color: var(--fg); background: var(--s1); }
 .hd__nav a[aria-current] { color: var(--fg); background: var(--s2); }
 .hd__ig a { border: 1px solid var(--line); color: var(--fg); margin-left: .5rem; }
 .hd__ig a:hover { border-color: var(--rose); background: none; color: var(--rose); }
+.hd__tema { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; padding: 0; background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 10px; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.hd__tema[hidden] { display: none; }
+.hd__tema:hover { border-color: var(--rose); color: var(--rose); }
+.hd__tema .i-gunes, [data-tema="koyu"] .hd__tema .i-ay { display: none; }
+[data-tema="koyu"] .hd__tema .i-gunes { display: block; }
 .hd__btn { display: none; background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 10px; padding: .5rem .9rem; font: 600 .95rem var(--ui); cursor: pointer; }
 
 /* ana sayfa: açılış */
@@ -399,7 +405,7 @@ h3 { font-size: 1.5rem; letter-spacing: -.025em; line-height: 1.1; }
   .tile__wall { width: 70%; }
 }
 @media (max-width: 900px) {
-  .hd__btn { display: block; }
+  .hd__btn { display: block; order: 2; }
   .hd__nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--s1); border-bottom: 1px solid var(--line); padding: .6rem var(--pad) 1.2rem; }
   .hd.is-open .hd__nav { display: block; }
   .hd__nav ul { display: block; }

@@ -1,5 +1,6 @@
-/* Renkli tema: aynı düzen, açık zemin ve canlı palet. style.css'in sonuna eklenir. */
+/* Renkli (açık, varsayılan) tema: aynı düzen, açık zemin ve canlı palet. css/renkli.css olarak style.css'ten sonra yüklenir; koyu modda kapatılır. */
 :root {
+  color-scheme: light;
   --bg: #fff7ea; --s1: #ffffff; --s2: #ffe4b0; --line: #ead7b6;
   --fg: #2b1a52; --mut: #5a4a80; --dim: #8a7aa6;
   --rose: #ff5c9a; --lilac: #b18cff; --mint: #3ddc97; --sky: #4cc9f0; --cream: #ffd23f; --ink: #2b1a52;
@@ -28,6 +29,9 @@ body { background-image: radial-gradient(#f3dcb4 1.6px, transparent 1.6px); back
 .flt input, .flt select { background: #fff; border: 2px solid var(--ink); }
 .hd__ig a { background: var(--cream); border-color: var(--ink); }
 .hd__ig a:hover { background: var(--rose); color: var(--ink); border-color: var(--ink); }
+.hd__tema { background: #fff; border: 2px solid var(--ink); }
+.hd__tema:hover { background: var(--cream); border-color: var(--ink); color: var(--ink); }
+.hd__btn { background: #fff; border: 2px solid var(--ink); }
 
 /* açılış */
 .hero h1 span + span { color: #ff3d8b; }

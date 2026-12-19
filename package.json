@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node src/build.mjs && node src/build.mjs renkli",
+    "build": "node src/build.mjs",
     "serve": "node serve.mjs"
   },
   "devDependencies": {
