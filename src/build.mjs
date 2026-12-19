@@ -1,6 +1,7 @@
 // Statik site üretici: `node src/build.mjs` → public/
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { site, event, cats, books, upcoming, albums, awards, press, quotes, timeline } from './data.mjs';
 
@@ -11,6 +12,8 @@ const ROOT = path.resolve(SRC, '..');
 const OUT = path.join(ROOT, 'public');
 const BASE = process.env.SITE_BASE || '/';
 if (process.env.SITE_URL) site.url = process.env.SITE_URL;
+// Stil ve betik adreslerine içerik özeti eklenir; dosya değişince tarayıcı önbelleği eskiyi kullanmaz.
+const VER = crypto.createHash('sha1').update(['style.css', 'theme-renkli.css', 'site.js', 'tema.js'].map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + books.map((b) => b.slug).join()).digest('hex').slice(0, 8);
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SRC, 'veri', f), 'utf8'));
 
 // ───────── yardımcılar
@@ -135,9 +138,9 @@ ${canonical}
 <meta name="theme-color" content="#fff7ea">
 <link rel="icon" href="${root}img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="${root}fonts/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${root}css/site.css">
-<link rel="stylesheet" href="${root}css/renkli.css" id="tema-renkli">
-<script src="${root}js/tema.js"></script>
+<link rel="stylesheet" href="${root}css/site.css?v=${VER}">
+<link rel="stylesheet" href="${root}css/renkli.css?v=${VER}" id="tema-renkli">
+<script src="${root}js/tema.js?v=${VER}"></script>
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
 </head>
 <body class="${cls}">
@@ -168,7 +171,7 @@ ${body}
   </div>
   <div class="wrap ft__end"><p>© 2026 Ayşegül Topaç. Kitap kapakları yayınevlerine aittir.</p><p><a href="${root}basin-oduller/#kaynaklar">Bu sitedeki bilgilerin kaynakları</a></p></div>
 </footer>
-<script src="${root}js/site.js" defer></script>
+<script src="${root}js/site.js?v=${VER}" defer></script>
 </body>
 </html>`;
 }
