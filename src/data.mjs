@@ -176,9 +176,26 @@ export const books = [
     subtitle: 'Sânî-i Bâsir',
     publisher: 'Koç Yayınları',
     kind: 'Masal',
+    cover: { w: 440, h: 448 },
     summary: [
+      'Aysu çevresine dikkatle bakan, gördüğü her şeyi anlamaya çalışan bir çocuk. Düşen bir yaprak, gökyüzündeki kuşlar, sayılar ve harfler onun gözünde birer şekilden ibaret değil; her birinin anlatacak bir hikâyesi var.',
+      'Öğrendikçe merakı, merakı arttıkça da dünyadaki düzene duyduğu hayranlık büyüyor. Masal çocuklara bakmayı, görmeyi ve düşünmeyi, küçük şeylerde büyük anlamlar aramayı öneriyor.',
       'Ayşegül Topaç’ın masalları arasında saydığı dokuzuncu kitap. Alt başlığı “Sânî-i Bâsir”.',
     ],
+  },
+  {
+    slug: 'liya-ve-kar-perisi',
+    cat: 'masal',
+    title: 'Liya ve Kar Perisi',
+    publisher: 'Koç Yayınları',
+    isbn: '9786255012210',
+    kind: 'Masal',
+    cover: { w: 590, h: 603 },
+    summary: [
+      'Liya karlarla konuşabilen, doğayı koruyan, çevresine sevgi dağıtan bir kız çocuğu. Hayalleri kışın büyülü dünyasında gerçeğe dönüşüyor.',
+      'Kar perisi ortadan kaybolunca bu dünya tehlikeye giriyor; büyüyü yeniden uyandırmak Liya’nın cesaretine ve iyiliğine kalıyor.',
+    ],
+    quote: { text: 'Gerçek sihir, sevgiyle başlar…', source: 'Kitabın arka kapağından' },
   },
 
   // ───── Boyama
