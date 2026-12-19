@@ -10,6 +10,9 @@ export const site = {
     'Şair ve çocuk kitapları yazarı Ayşegül Topaç’ın biyografisi, şiir kitabı, masal ve boyama kitapları, derlediği antolojiler, şiir albümleri ve aldığı ödüller.',
   instagram: 'https://www.instagram.com/terapitadinnda/',
   instagramHandle: '@terapitadinnda',
+  // Kitaplar hakkında bilgi için WhatsApp hattı (uluslararası biçim, + ve boşluk olmadan).
+  // Numara sitede yazıyla gösterilmez; yalnızca WhatsApp düğmesinin bağlantısında kullanılır.
+  whatsapp: '905444187336',
   binkitap: 'https://1000kitap.com/yazar/aysegul-topac',
   kitapyurdu: 'https://www.kitapyurdu.com/yazar/aysegul-topac/273364.html',
 };
@@ -252,7 +255,7 @@ export const books = [
 
   // ───── Derleme
   {
-    slug: 'aurora-ve-apollo',
+    slug: 'aurora-ve-apollo', cover: { w: 594, h: 930 },
     cat: 'derleme',
     title: 'Aurora ve Apollo',
     role: 'Derleyen',

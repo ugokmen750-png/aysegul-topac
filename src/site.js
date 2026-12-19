@@ -16,7 +16,10 @@
     tema.hidden = false;
     tema.addEventListener('click', () => {
       const koyu = kok.dataset.tema !== 'koyu';
+      // Renkler tek seferde değişsin: geçiş anında animasyonlar kapatılır (yoksa kartlar eski renkte takılabiliyor).
+      kok.classList.add('tema-gecis');
       uygula(koyu);
+      setTimeout(() => kok.classList.remove('tema-gecis'), 80);
       try { localStorage.setItem('tema', koyu ? 'koyu' : 'acik'); } catch { /* gizli sekme: seçim yalnız bu sayfada geçerli */ }
     });
   }
@@ -30,6 +33,12 @@
       btn.setAttribute('aria-expanded', String(open));
       btn.textContent = open ? 'Kapat' : 'Menü';
     });
+    // Sayfa içi bağlantıya (İletişim) basılınca açık menü kapanır.
+    hd.querySelectorAll('.hd__nav a[href^="#"]').forEach((a) => a.addEventListener('click', () => {
+      hd.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.textContent = 'Menü';
+    }));
   }
 
   // Üst bant: sayfa kayınca alt çizgi
