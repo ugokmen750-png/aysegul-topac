@@ -613,8 +613,8 @@ if (ONIZ) {
     pg[1] = pg[1].replace(/href="(?!https?:|\/|#|mailto:|tel:)([^"#]*)(#[^"]*)?"/g, (m, h) => {
       const yol = h.split('?')[0];
       if (/\.[a-z0-9]+$/i.test(yol) && !yol.endsWith('.html')) return m; // stil, görsel, yazı tipi
-      const hedef = path.posix.normalize(path.posix.join(dir, yol || '.'));
-      const f = (hedef === '.' ? '' : hedef.replace(/\/$/, '') + '/') + 'index.html';
+      const hedef = path.posix.normalize(path.posix.join(dir, yol || '.')).replace(/\/$/, ''); // "tam-surumde/../" → "." (ana sayfa)
+      const f = (hedef === '.' || hedef === '' ? '' : hedef + '/') + 'index.html';
       return varOlan.has(f) ? m : `href="${kok}tam-surumde/"`;
     });
   }
