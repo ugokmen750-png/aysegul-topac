@@ -184,7 +184,7 @@ function home() {
     <div class="hero__txt">
       <p class="hero__kicker">${site.tagline}</p>
       <h1><span>Ayşegül</span> <span>Topaç</span></h1>
-      <p class="hero__lead">1983 Seydişehir doğumlu, Ankara’da yaşıyor. Kimya ve çocuk gelişimi okudu. Şiirlerini kitaplarda ve albümlerde topluyor; çocuklar için masallar yazıyor, çoğunu da kendisi resimliyor.</p>
+      <p class="hero__lead">1983 Seydişehir doğumlu, Ankara’da yaşıyor. Kimya ve çocuk gelişimi okudu. Şiirlerini kitaplarda ve albümlerde topluyor; çocuklar için masallar yazıyor, çoğunu da kendisi resimliyor. Pinhan Kültür ve Sanat Derneği’nin yönetim kurulu üyesi.</p>
       <p class="hero__cta"><a class="btn btn--rose" href="kitaplar/">Kitaplarına bak</a><a class="btn btn--line" href="siir-albumleri/">Şiirlerini dinle</a></p>
     </div>
     <div class="hero__vis">
