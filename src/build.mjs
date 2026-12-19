@@ -12,6 +12,8 @@ const ROOT = path.resolve(SRC, '..');
 const OUT = path.join(ROOT, 'public');
 const BASE = process.env.SITE_BASE || '/';
 if (process.env.SITE_URL) site.url = process.env.SITE_URL;
+// Önizleme kartı değişince paylaşım uygulamalarının (WhatsApp vb.) önbelleği de yenilensin.
+const OG_VER = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'static/img/og.jpg'))).digest('hex').slice(0, 8);
 // Stil ve betik adreslerine içerik özeti eklenir; dosya değişince tarayıcı önbelleği eskiyi kullanmaz.
 const VER = crypto.createHash('sha1').update(['style.css', 'theme-renkli.css', 'site.js', 'tema.js'].map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + books.map((b) => b.slug).join()).digest('hex').slice(0, 8);
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SRC, 'veri', f), 'utf8'));
@@ -127,7 +129,8 @@ const quoteBlock = (q, cls = '') => `<figure class="quote ${cls}"><blockquote><p
 function layout({ title, desc, p = '', depth = 0, body, cls = '', jsonld, ogImage, waMsg }) {
   const root = '../'.repeat(depth);
   const canonical = site.url ? `<link rel="canonical" href="${site.url}/${p}">` : '';
-  const og = site.url ? `<meta property="og:url" content="${site.url}/${p}"><meta property="og:image" content="${site.url}/${ogImage || 'img/og.jpg'}">` : '';
+  // Kitap sayfaları kendi kapağını, diğer sayfalar 1200×630 önizleme kartını (src/og.html → `npm run og`) kullanır.
+  const og = site.url ? `<meta property="og:url" content="${site.url}/${p}"><meta property="og:image" content="${site.url}/${ogImage || `img/og.jpg?v=${OG_VER}`}">${ogImage ? '<meta name="twitter:card" content="summary">' : '<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Ayşegül Topaç, şair ve çocuk kitapları yazarı"><meta name="twitter:card" content="summary_large_image">'}` : '';
   const nav = NAV.map(([h, l]) => `<li><a href="${root}${h}"${p.startsWith(h) ? ' aria-current="page"' : ''}>${l}</a></li>`).join('');
   return `<!doctype html>
 <html lang="tr">
