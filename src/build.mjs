@@ -145,11 +145,45 @@ function bookCard(b, root) {
 }
 const quoteBlock = (q, cls = '') => `<figure class="quote ${cls}"><blockquote><p>${esc(q.text)}</p></blockquote><figcaption>${esc(q.source)}</figcaption></figure>`;
 
-function layout({ title, desc, p = '', depth = 0, body, cls = '', jsonld, ogImage, waMsg }) {
+// ───────── arama motorları için yapısal veri (schema.org)
+const abs = (p = '') => `${site.url}/${p}`;
+const YAZAR = () => ({ '@type': 'Person', '@id': abs('#yazar'), name: 'Ayşegül Topaç', url: abs() });
+const personLd = () => ({
+  ...YAZAR(), image: abs('img/foto/portre.webp'), description: site.description, jobTitle: ['Şair', 'Yazar'], birthDate: '1983',
+  birthPlace: { '@type': 'Place', name: 'Seydişehir, Konya' }, homeLocation: { '@type': 'Place', name: 'Ankara' },
+  alumniOf: ['Erciyes Üniversitesi', 'İstanbul Üniversitesi'].map((name) => ({ '@type': 'CollegeOrUniversity', name })),
+  memberOf: { '@type': 'Organization', name: 'Pinhan Kültür ve Sanat Derneği' },
+  sameAs: [site.instagram, site.binkitap, site.kitapyurdu], award: awards.map((a) => `${a.title} (${a.org}, 2026)`),
+});
+const siteLd = () => ({ '@type': 'WebSite', '@id': abs('#site'), url: abs(), name: site.name, description: site.description, inLanguage: 'tr-TR', publisher: { '@id': abs('#yazar') } });
+// Sayfa yolu: [ad, adres] çiftleri; ana sayfa kendiliğinden başa eklenir.
+const crumbLd = (...yol) => ({ '@type': 'BreadcrumbList', itemListElement: [['Ana sayfa', ''], ...yol].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })) });
+const pageLd = (type, name, p, ek = {}) => ({ '@type': type, '@id': abs(p), url: abs(p), name, inLanguage: 'tr-TR', isPartOf: { '@id': abs('#site') }, about: { '@id': abs('#yazar') }, ...ek });
+const isoAy = (d) => { const y = (/\d{4}/.exec(d || '') || [])[0]; const m = AY.findIndex((a) => (d || '').includes(a)); return y ? (m < 0 ? y : `${y}-${String(m + 1).padStart(2, '0')}`) : undefined; };
+// Açıklamayı sözcük ortasından kesmeden kısaltır.
+const kisalt = (t, n = 156) => { if (t.length <= n) return t; const k = t.slice(0, n - 1); return k.slice(0, k.lastIndexOf(' ')).replace(/[\s,;:–-]+$/, '') + '…'; };
+
+// ───────── alt bölüm: her sayfada sitenin açıklamalı haritası (bütün kitaplara doğrudan bağlantı)
+const ftSay = (id) => byCat(id).length;
+const FT_SAYFA = [
+  ['hakkinda/', 'Hakkında', () => 'Biyografisi, öğrenimi ve yıl yıl yazarlık yolu.'],
+  ['kitaplar/', 'Kitaplar', () => `Yazdığı ve derlediği ${books.length} kitap, türlerine göre.`],
+  ['ortak-kitaplar/', 'Ortak kitaplar', () => `Şiir, öykü ve denemeleriyle yer aldığı ${ortakTum.length} antoloji.`],
+  ['siir-albumleri/', 'Şiir albümleri', () => 'Sayfa 38, 39 ve 40: şiirler ve dinleme bağlantıları.'],
+  ['basin-oduller/', 'Basın ve ödüller', () => 'Aldığı ödül, röportajlar ve haberler.'],
+];
+function ftKitap(id, aciklama, root) {
+  const c = cats.find((x) => x.id === id);
+  return `<p class="ft__h ft__h--${id}"><a href="${root}kitaplar/#${id}">${c.title}</a> <span>${byCat(id).length}</span></p>
+        <p class="ft__d">${aciklama}</p>
+        <ul>${byCat(id).map((b) => `<li><a href="${root}${b.href}">${esc(full(b)).replace(/\S+-\S+/g, '<span class="nb">$&</span>')}</a></li>`).join('')}</ul>`;
+}
+
+function layout({ title, desc, p = '', depth = 0, body, cls = '', ld, ogType = 'website', ogImage, ogAlt, waMsg }) {
   const root = '../'.repeat(depth);
   const canonical = site.url ? `<link rel="canonical" href="${site.url}/${p}">` : '';
   // Kitap sayfaları kendi kapağını, diğer sayfalar 1200×630 önizleme kartını (src/og.html → `npm run og`) kullanır.
-  const og = site.url ? `<meta property="og:url" content="${site.url}/${p}"><meta property="og:image" content="${site.url}/${ogImage || `img/og.jpg?v=${OG_VER}`}">${ogImage ? '<meta name="twitter:card" content="summary">' : '<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Ayşegül Topaç, şair ve çocuk kitapları yazarı"><meta name="twitter:card" content="summary_large_image">'}` : '';
+  const og = site.url ? `<meta property="og:url" content="${site.url}/${p}"><meta property="og:image" content="${site.url}/${ogImage || `img/og.jpg?v=${OG_VER}`}">${ogImage ? `<meta property="og:image:alt" content="${esc(ogAlt || title)}"><meta name="twitter:card" content="summary">` : '<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Ayşegül Topaç, şair ve çocuk kitapları yazarı"><meta name="twitter:card" content="summary_large_image">'}` : '';
   const nav = NAV.map(([h, l]) => `<li><a href="${root}${h}"${p.startsWith(h) ? ' aria-current="page"' : ''}>${l}</a></li>`).join('');
   return `<!doctype html>
 <html lang="tr">
@@ -158,8 +192,9 @@ function layout({ title, desc, p = '', depth = 0, body, cls = '', jsonld, ogImag
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${ONIZ ? '<meta name="robots" content="noindex">' : canonical}
-<meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="${esc(site.name)}">
+${ONIZ ? '<meta name="robots" content="noindex">' : `${canonical}\n<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">`}
+<meta name="author" content="Ayşegül Topaç">
+<meta property="og:type" content="${ogType}"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${og}
 <meta name="theme-color" content="#fff7ea">
 <link rel="icon" href="${root}img/favicon.svg" type="image/svg+xml">
@@ -167,7 +202,7 @@ ${ONIZ ? '<meta name="robots" content="noindex">' : canonical}
 <link rel="stylesheet" href="${root}css/site.css?v=${VER}">
 <link rel="stylesheet" href="${root}css/renkli.css?v=${VER}" id="tema-renkli">
 <script src="${root}js/tema.js?v=${VER}"></script>
-${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : ''}
+${ld && site.url && !ONIZ ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': ld }).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="${cls}">
 <a class="skip" href="#icerik">İçeriğe geç</a>
@@ -197,19 +232,33 @@ ${body}
 </section>
 </main>
 <footer class="ft">
-  <div class="wrap ft__in">
-    <div class="ft__a">
-      <p class="ft__name">Ayşegül Topaç</p>
-      <p>Şair ve çocuk kitapları yazarı. Seydişehir doğumlu, Ankara’da yaşıyor.</p>
-      <p class="ft__soc">${ext(site.instagram, `Instagram ${site.instagramHandle}`)}</p>
+  <div class="wrap">
+    <div class="ft__top">
+      <div class="ft__a">
+        <p class="ft__name">Ayşegül Topaç</p>
+        <p>1983 Seydişehir doğumlu şair ve çocuk kitapları yazarı. Erciyes Üniversitesi’nde kimya, İstanbul Üniversitesi’nde çocuk gelişimi okudu; Ankara’da yaşıyor. İlk kitabı <a href="${root}kitaplar/sayfa-38-bir-dus-vurgunu/">Sayfa 38 – Bir Düş Vurgunu</a> 2024’te yayımlandı. Bugüne kadar ${ftSay('masal')} masal kitabı ve ${ftSay('boyama')} boyama kitabı çıktı, ${ftSay('derleme')} antoloji derledi; şiirleri ${albums.length} albümde seslendirildi, ${ortakTum.length} ortak kitapta yer aldı. Pinhan Kültür ve Sanat Derneği’nin yönetim kurulu üyesi.</p>
+        <p>Bu sitede yazarın biyografisi, kitaplarının künyeleri ve tanıtımları, şiir albümleri, aldığı ödül ve hakkında çıkan haberler bir arada.</p>
+      </div>
+      <ul class="ft__soc">
+        <li>${ext(site.instagram, `<span>Instagram</span>${site.instagramHandle}`)}<p>Yeni şiirler, kitap ve etkinlik duyuruları.</p></li>
+        <li><a href="#iletisim"><span>WhatsApp</span>Kitaplar hakkında sorun</a><p>Merak ettiklerinizi doğrudan yazın.</p></li>
+      </ul>
     </div>
-    <nav class="ft__nav" aria-label="Alt menü"><ul>${NAV.map(([h, l]) => `<li><a href="${root}${h}">${l}</a></li>`).join('')}</ul></nav>
-    <div class="ft__b">
-      <p>Kitaplar için</p>
-      <ul><li><a href="#iletisim">WhatsApp’tan bilgi alın</a></li><li>${ext(site.kitapyurdu, 'Kitapyurdu yazar sayfası')}</li><li>${ext(site.binkitap, '1000Kitap yazar sayfası')}</li><li>${ext('https://www.instagram.com/kocyayinlari/', 'Koç Yayınları')}</li><li>${ext('https://www.instagram.com/pinhan.kitap/', 'Pinhan Kitap')}</li></ul>
-    </div>
+    <nav class="ft__map" aria-label="Alt menü">
+      <div class="ft__col ft__col--site">
+        <p class="ft__h">Sitede</p>
+        <ul class="ft__dl">${FT_SAYFA.map(([h, l, d]) => `<li><a href="${root}${h}">${l}</a><span>${d()}</span></li>`).join('')}</ul>
+      </div>
+      <div class="ft__col">${ftKitap('masal', 'Çocuklar için resimli masallar; çoğunu yazar kendisi resimledi.', root)}</div>
+      <div class="ft__col">${ftKitap('boyama', 'Masal kahramanlarının boyama kitapları.', root)}${ftKitap('siir', 'Şiirlerini ve denemelerini topladığı ilk kitabı.', root)}</div>
+      <div class="ft__col">${ftKitap('derleme', 'Onlarca yazarı bir araya getirdiği antolojiler.', root)}
+        <p class="ft__h">Başka yerlerde</p>
+        <p class="ft__d">Künyeler, okur yorumları ve yayınevleri.</p>
+        <ul><li>${ext(site.kitapyurdu, 'Kitapyurdu yazar sayfası')}</li><li>${ext(site.binkitap, '1000Kitap yazar sayfası')}</li><li>${ext('https://www.instagram.com/kocyayinlari/', 'Koç Yayınları')}</li><li>${ext('https://www.instagram.com/pinhan.kitap/', 'Pinhan Kitap')}</li></ul>
+      </div>
+    </nav>
+    <div class="ft__end"><p>© 2026 Ayşegül Topaç. Kitap kapakları yayınevlerine aittir.</p><p><a href="${root}basin-oduller/#kaynaklar">Bu sitedeki bilgilerin kaynakları</a></p></div>
   </div>
-  <div class="wrap ft__end"><p>© 2026 Ayşegül Topaç. Kitap kapakları yayınevlerine aittir.</p><p><a href="${root}basin-oduller/#kaynaklar">Bu sitedeki bilgilerin kaynakları</a></p></div>
 </footer>
 <script src="${root}js/site.js?v=${VER}" defer></script>
 </body>
@@ -234,7 +283,7 @@ function home() {
       <p class="hero__cta"><a class="btn btn--rose" href="kitaplar/">Kitaplarına bak</a><a class="btn btn--line" href="siir-albumleri/">Şiirlerini dinle</a></p>
     </div>
     <div class="hero__vis">
-      <img class="hero__ph" src="img/foto/portre.webp" width="1100" height="1144" alt="Ayşegül Topaç" fetchpriority="high" decoding="async">
+      <img class="hero__ph" src="img/foto/portre.webp" width="1100" height="1144" alt="Ayşegül Topaç, şair ve çocuk kitapları yazarı" fetchpriority="high" decoding="async">
       <ul class="fan">${fan.map((b) => `<li><a href="${b.href}" title="${esc(full(b))}"><img src="img/kapak/${b.slug}.webp" width="${b.cover.w}" height="${b.cover.h}" alt="${esc(full(b))}" decoding="async"></a></li>`).join('')}</ul>
     </div>
   </div>
@@ -337,12 +386,7 @@ function home() {
 </section>`;
   return layout({
     title: 'Ayşegül Topaç | Şair ve çocuk kitapları yazarı', desc: site.description, p: '', depth: 0, body, cls: 'home',
-    jsonld: {
-      '@context': 'https://schema.org', '@type': 'Person', name: 'Ayşegül Topaç', jobTitle: 'Şair, yazar', birthDate: '1983',
-      birthPlace: { '@type': 'Place', name: 'Seydişehir, Konya' }, homeLocation: { '@type': 'Place', name: 'Ankara' },
-      alumniOf: ['Erciyes Üniversitesi', 'İstanbul Üniversitesi'], sameAs: [site.instagram, site.binkitap, site.kitapyurdu],
-      award: awards.map((a) => `${a.title} (${a.org}, 2026)`),
-    },
+    ld: [siteLd(), personLd()],
   });
 }
 
@@ -426,7 +470,12 @@ function about() {
     if (kisa.includes('<h2>Şiir</h2>') || kisa.includes('Yıl yıl')) throw new Error('Önizleme: Hakkında sayfası kısaltılamadı');
     return layout({ title: 'Hakkında | Ayşegül Topaç', desc: 'Ayşegül Topaç’ın kısa biyografisi.', p: 'hakkinda/', depth: 1, body: kisa });
   }
-  return layout({ title: 'Hakkında | Ayşegül Topaç', desc: 'Ayşegül Topaç’ın biyografisi: 1983 Seydişehir doğumlu şair ve çocuk kitapları yazarı; öğrenimi, kitapları, şiir albümleri, çalışmaları ve aldığı ödül.', p: 'hakkinda/', depth: 1, body });
+  return layout({
+    title: 'Ayşegül Topaç kimdir? Hayatı, kitapları ve ödülü', ogType: 'profile',
+    desc: 'Ayşegül Topaç kimdir? 1983 Seydişehir doğumlu şair ve çocuk kitapları yazarının biyografisi: öğrenimi, kitapları, şiir albümleri ve aldığı ödül.',
+    p: 'hakkinda/', depth: 1, body,
+    ld: [pageLd('ProfilePage', 'Ayşegül Topaç hakkında', 'hakkinda/', { mainEntity: { '@id': abs('#yazar') } }), personLd(), crumbLd(['Hakkında', 'hakkinda/'])],
+  });
 }
 
 function oneBook(b, root) {
@@ -467,7 +516,12 @@ function booksPage() {
     <a class="btn btn--ink" href="../ortak-kitaplar/">Ortak kitapları gör</a>
   </section>
 </div></div>`;
-  return layout({ title: 'Kitaplar | Ayşegül Topaç', desc: 'Ayşegül Topaç’ın tüm kitapları: Sayfa 38 – Bir Düş Vurgunu, Lora’nın Bahçesi dizisi ve diğer masal kitapları, boyama kitapları ve derlediği antolojiler.', p: 'kitaplar/', depth: 1, body });
+  return layout({
+    title: 'Ayşegül Topaç’ın kitapları: masal, şiir, boyama, antoloji',
+    desc: `Ayşegül Topaç’ın ${books.length} kitabı: Sayfa 38 – Bir Düş Vurgunu, Lora’nın Bahçesi dizisi ve diğer masal kitapları, boyama kitapları, derlediği antolojiler.`,
+    p: 'kitaplar/', depth: 1, body,
+    ld: [pageLd('CollectionPage', 'Ayşegül Topaç’ın kitapları', 'kitaplar/', { mainEntity: { '@type': 'ItemList', numberOfItems: books.length, itemListElement: books.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: full(b), url: abs(b.href) })) } }), crumbLd(['Kitaplar', 'kitaplar/'])],
+  });
 }
 
 function bookPage(b) {
@@ -505,16 +559,22 @@ function bookPage(b) {
   </div>
 </article>`;
   const firstSentence = b.summary[0].replace(/<[^>]+>/g, '');
+  // Başlıkta tür de geçer (aramada "… masal kitabı", "… antoloji" diye arananlar için); uzun adlarda atlanır.
+  const tur = { siir: 'şiir', masal: 'masal kitabı', derleme: 'antoloji' }[b.cat];
+  const uzun = `${full(b)} (${tur}) | Ayşegül Topaç`;
+  const desc = kisalt(`${full(b)} (${[b.publisher, b.date].filter(Boolean).join(', ')}). ${firstSentence}`);
   return layout({
-    waMsg,
-    title: `${full(b)} | Ayşegül Topaç`, desc: `${full(b)} (${[b.publisher, b.date].filter(Boolean).join(', ')}). ${firstSentence}`.slice(0, 158),
-    p: b.href, depth: 2, body, ogImage: b.cover ? `img/kapak/${b.slug}.webp` : undefined,
-    jsonld: {
-      '@context': 'https://schema.org', '@type': 'Book', name: full(b), inLanguage: 'tr',
-      [b.role === 'Derleyen' ? 'editor' : 'author']: { '@type': 'Person', name: 'Ayşegül Topaç' },
+    waMsg, ogType: 'book',
+    title: tur && uzun.length <= 60 ? uzun : `${full(b)} | Ayşegül Topaç`, desc,
+    p: b.href, depth: 2, body, ogImage: b.cover ? `img/kapak/${b.slug}.webp` : undefined, ogAlt: `${full(b)} kitap kapağı`,
+    ld: [{
+      '@type': 'Book', '@id': abs(b.href), url: abs(b.href), name: full(b), inLanguage: 'tr', description: firstSentence, genre: b.kind,
+      ...(b.cover ? { image: abs(`img/kapak/${b.slug}.webp`) } : {}),
+      [b.role === 'Derleyen' ? 'editor' : 'author']: YAZAR(),
       ...(b.publisher ? { publisher: { '@type': 'Organization', name: b.publisher } } : {}),
+      ...(isoAy(b.date) ? { datePublished: isoAy(b.date) } : {}),
       ...(b.isbn ? { isbn: b.isbn } : {}), ...(b.pages ? { numberOfPages: b.pages } : {}),
-    },
+    }, crumbLd(['Kitaplar', 'kitaplar/'], [full(b), b.href])],
   });
 }
 
@@ -538,7 +598,12 @@ function ortakPage() {
   <p class="ok__none" id="none" hidden>Bu süzgeçlere uyan kitap yok.</p>
   ${ONIZ ? kilitNot(`${ortakTum.length} ortak kitabın en yeni ${ortak.length} tanesi gösteriliyor; tamamı tam sürümde.`) : ''}
 </div></div>`;
-  return layout({ title: 'Ortak kitaplar | Ayşegül Topaç', desc: `Ayşegül Topaç’ın şiir, öykü ve denemeleriyle yer aldığı ${ortakTum.length} ortak kitap ve antoloji; türe, yıla ve yayınevine göre.`, p: 'ortak-kitaplar/', depth: 1, body });
+  return layout({
+    title: `Ayşegül Topaç’ın yer aldığı ${ortakTum.length} ortak kitap ve antoloji`,
+    desc: `Ayşegül Topaç’ın şiir, öykü ve denemeleriyle yer aldığı ${ortakTum.length} ortak kitap ve antoloji; türe, yıla ve yayınevine göre süzülebilen tam liste.`,
+    p: 'ortak-kitaplar/', depth: 1, body,
+    ld: [pageLd('CollectionPage', 'Ayşegül Topaç’ın yer aldığı ortak kitaplar', 'ortak-kitaplar/'), crumbLd(['Ortak kitaplar', 'ortak-kitaplar/'])],
+  });
 }
 
 function albumsPage() {
@@ -553,7 +618,12 @@ function albumsPage() {
   <p>Şiirlerinin seslendirilmesini, kendi dizesini başka bir sesten yeniden okumak olarak anlatıyor: başka bir sesin nerede durduğunu, nerede nefes aldığını duymak. Seslendirmeler sayesinde şiirlerinin hiç tanımadığı insanlara ulaşmasını da kıymetli buluyor.</p>
   <p>Albümlerin şiir kitabı karşılığı: <a href="../kitaplar/sayfa-38-bir-dus-vurgunu/">Sayfa 38 – Bir Düş Vurgunu</a>.</p>
 </div></section>`;
-  return layout({ title: 'Şiir albümleri | Ayşegül Topaç', desc: 'Ayşegül Topaç’ın şiir albümleri Sayfa 38, Sayfa 39 ve Sayfa 40: şiirler, emeği geçenler ve dinleme bağlantıları.', p: 'siir-albumleri/', depth: 1, body });
+  return layout({
+    title: 'Ayşegül Topaç şiir albümleri: Sayfa 38, Sayfa 39, Sayfa 40',
+    desc: 'Ayşegül Topaç’ın şiirlerinin Aydın Baş’ın müziğiyle seslendirildiği üç albüm: Sayfa 38, Sayfa 39 ve Sayfa 40. Şiir listeleri ve dinleme bağlantıları.',
+    p: 'siir-albumleri/', depth: 1, body,
+    ld: [pageLd('CollectionPage', 'Ayşegül Topaç’ın şiir albümleri', 'siir-albumleri/'), crumbLd(['Şiir albümleri', 'siir-albumleri/'])],
+  });
 }
 
 function pressPage() {
@@ -581,7 +651,12 @@ function pressPage() {
   <p>Sitedeki biyografi, künye ve tarih bilgileri aşağıdaki açık kaynaklardan derlendi.</p>
   <ul class="src">${sources.map(([l, u, n]) => `<li>${ext(u, l)}<span>${n}</span></li>`).join('')}</ul>
 </div></section>`;
-  return layout({ title: 'Basın ve ödüller | Ayşegül Topaç', desc: 'Ayşegül Topaç’ın aldığı Yazarlık Başarı ve Onur Ödülü, hakkında çıkan haberler, röportajlar ve sitedeki bilgilerin kaynakları.', p: 'basin-oduller/', depth: 1, body });
+  return layout({
+    title: 'Ayşegül Topaç: ödül, röportajlar ve basında çıkan haberler',
+    desc: 'Ayşegül Topaç’ın aldığı Yazarlık Başarı ve Onur Ödülü, hakkında çıkan haberler, röportajlar ve söyleşiler; sitedeki bilgilerin kaynakları.',
+    p: 'basin-oduller/', depth: 1, body,
+    ld: [pageLd('CollectionPage', 'Ayşegül Topaç: basın ve ödüller', 'basin-oduller/'), crumbLd(['Basın ve ödüller', 'basin-oduller/'])],
+  });
 }
 
 function notFound() {
