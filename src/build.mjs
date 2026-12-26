@@ -21,7 +21,9 @@ if (ONIZ && (process.env.CF_PAGES || process.env.WORKERS_CI || process.env.SITE_
 }
 const OUT = path.join(ROOT, 'public', ONIZ ? 'onizleme' : '');
 const BASE = (process.env.SITE_BASE || '/') + (ONIZ ? 'onizleme/' : '');
-if (process.env.SITE_URL) site.url = process.env.SITE_URL + (ONIZ ? '/onizleme' : '');
+// Cloudflare derlemesi alan adının kendisidir; adres panelde unutulsa da doğru çıkar.
+const SITE_URL = process.env.SITE_URL || (process.env.CF_PAGES || process.env.WORKERS_CI ? 'https://aysegultopac.com' : '');
+if (SITE_URL) site.url = SITE_URL + (ONIZ ? '/onizleme' : '');
 // Önizleme kartı değişince paylaşım uygulamalarının (WhatsApp vb.) önbelleği de yenilensin.
 const OG_VER = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'static/img/og.jpg'))).digest('hex').slice(0, 8);
 // Stil ve betik adreslerine içerik özeti eklenir; dosya değişince tarayıcı önbelleği eskiyi kullanmaz.
