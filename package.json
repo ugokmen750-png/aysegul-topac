@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node src/build.mjs && node src/build.mjs onizleme",
+    "build:tam": "node src/build.mjs",
     "og": "node src/og.mjs",
     "serve": "node serve.mjs"
   },

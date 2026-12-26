@@ -13,6 +13,12 @@ const ROOT = path.resolve(SRC, '..');
 // Tam siteden SONRA çalıştırılır (tam üretim public/ klasörünü baştan kurar). Ayrı bir adresten paylaşılır,
 // tam siteye bağlantı vermez; kilitli içeriğe giden bağlantılar tam-surumde/ sayfasına yönlenir.
 const ONIZ = process.argv[2] === 'onizleme';
+// Alan adına (Cloudflare) yalnız tam sürüm çıkar; önizleme orada hiç üretilmez.
+// CF_PAGES / WORKERS_CI: Cloudflare'ın derleme ortamında kendiliğinden tanımlı değişkenler.
+if (ONIZ && (process.env.CF_PAGES || process.env.WORKERS_CI || process.env.SITE_ONIZLEME === 'yok')) {
+  console.log('önizleme: bu ortamda üretilmez (yalnız tam sürüm yayınlanır)');
+  process.exit(0);
+}
 const OUT = path.join(ROOT, 'public', ONIZ ? 'onizleme' : '');
 const BASE = (process.env.SITE_BASE || '/') + (ONIZ ? 'onizleme/' : '');
 if (process.env.SITE_URL) site.url = process.env.SITE_URL + (ONIZ ? '/onizleme' : '');
@@ -653,6 +659,27 @@ Options -Indexes
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
 </IfModule>
+`);
+// Aynı başlıkların Cloudflare karşılığı (.htaccess orada okunmaz).
+fs.writeFileSync(path.join(OUT, '_headers'), `/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+/css/*
+  Cache-Control: public, max-age=2592000
+
+/js/*
+  Cache-Control: public, max-age=2592000
+
+/img/*
+  Cache-Control: public, max-age=2592000
+
+/fonts/*
+  Cache-Control: public, max-age=2592000
 `);
 }
 console.log(ONIZ ? `önizleme: ${pages.length} sayfa · ${books.filter((b) => !b.locked).length}/${books.length} kitap açık · ${ortak.length}/${ortakTum.length} ortak kitap → public/onizleme/` : `${pages.length} sayfa · ${books.length} kitap · ${ortak.length} ortak kitap → public/`);
