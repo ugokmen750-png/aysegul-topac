@@ -192,7 +192,7 @@ function layout({ title, desc, p = '', depth = 0, body, cls = '', ld, ogType = '
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${ONIZ ? '<meta name="robots" content="noindex">' : `${canonical}\n<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">`}
+${ONIZ || p === '404.html' ? '<meta name="robots" content="noindex">' : `${canonical}\n<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">`}
 <meta name="author" content="Ayşegül Topaç">
 <meta property="og:type" content="${ogType}"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${og}
