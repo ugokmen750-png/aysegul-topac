@@ -28,6 +28,8 @@ jobs:
         env:
           SITE_URL: https://ugokmen750-png.github.io/aysegul-topac
           SITE_BASE: /aysegul-topac/
+          # Tam site alan adında; burada yalnız yönlendirmeler ve /onizleme/ kalır.
+          SITE_TASINDI: https://aysegultopac.com
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

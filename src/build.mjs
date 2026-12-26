@@ -612,6 +612,30 @@ const pages = [
   ['ortak-kitaplar/index.html', ortakPage()], ['siir-albumleri/index.html', albumsPage()], ['basin-oduller/index.html', pressPage()],
   ...(ONIZ ? [['tam-surumde/index.html', lockPage()]] : [['404.html', notFound()]]),
 ];
+// Eski adres (GitHub Pages): tam site alan adına taşındıysa içerik yerine yönlendirme sayfaları yazılır.
+// Önizleme sürümü aynı adreste /onizleme/ altında kalır.
+const TASINDI = !ONIZ && process.env.SITE_TASINDI;
+if (TASINDI) {
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+  const stub = (yol) => {
+    const hedef = `${TASINDI}/${yol}`;
+    return `<!doctype html>\n<html lang="tr"><head><meta charset="utf-8"><title>Ayşegül Topaç</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="canonical" href="${hedef}"><meta http-equiv="refresh" content="0; url=${hedef}"><meta property="og:title" content="Ayşegül Topaç"><meta property="og:url" content="${hedef}"><meta property="og:image" content="${TASINDI}/img/og.jpg?v=${OG_VER}"></head><body><p><a href="${hedef}">Bu site ${TASINDI.replace(/^https?:\/\//, '')} adresine taşındı, buradan devam edin.</a></p></body></html>\n`;
+  };
+  let n = 0;
+  for (const [f] of pages) {
+    const yol = f === '404.html' ? '' : f.replace(/index\.html$/, '');
+    for (const on of f === '404.html' ? [''] : ['', 'renkli/']) {
+      const t = path.join(OUT, on, f);
+      fs.mkdirSync(path.dirname(t), { recursive: true });
+      fs.writeFileSync(t, stub(yol));
+      n++;
+    }
+  }
+  fs.writeFileSync(path.join(OUT, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+  console.log(`taşındı: ${n} yönlendirme sayfası → ${TASINDI}`);
+  process.exit(0);
+}
 if (ONIZ) {
   // Önizlemede üretilmeyen sayfalara giden site içi bağlantılar "tam sürümde" sayfasına yönlenir.
   const varOlan = new Set(pages.map(([f]) => f));
