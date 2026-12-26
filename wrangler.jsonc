@@ -1,0 +1,11 @@
+// Cloudflare (Workers statik dosyalar): alan adına yalnız tam site çıkar.
+// Derleme komutu: npm run build:tam  ·  Çıktı: public/
+{
+  "name": "aysegul-topac",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
